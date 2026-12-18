@@ -1,35 +1,67 @@
 # QQLivePure
 
-针对腾讯视频 Android 版 9.05.06.32669（versionCode 32669）的独立 LSPosed 净化模块。
-作用域仅 `com.tencent.qqlive`，不修改宿主 APK，不注入其他应用。
+腾讯视频（`com.tencent.qqlive`）的 LSPosed 净化模块。不改动宿主 APK，不注入其它应用，作用域只勾选腾讯视频。
 
-## 当前状态：预发行（pre-release）
+- 适配宿主：腾讯视频 Android 9.05.06.32669（versionCode 32669）
+- 运行环境：LSPosed（API 102+），Android 8.0 及以上
+- 当前版本：1.10.2
 
-以下能力已在真机（Android 16 / API 36、1080×2400）逐项验证：
+## 功能
 
-| 能力 | 状态 |
-|---|---|
-| 启动与个人中心「喜欢腾讯视频APP吗」评分弹窗 | 已消除 |
-| 首页 / 个人中心「免费看VIP」悬浮球、「免」圆标、底部广告大卡 | 已消除（视图层移出 + 启动期 12s 门控，不影响开屏） |
-| 首页信息流底部游戏类广告卡 | 已消除 |
-| 底栏入口精简（保留首页 / 个人中心） | 生效 |
-| 冷启动进首页 | 正常，无白屏 |
+| 模块 | 规则 | 说明 |
+| --- | --- | --- |
+| 启动 | 开屏广告、启动期浮层 | 启动前 12s 窗口内拦截广告浮层与推广弹窗，不影响首页首帧 |
+| 首页 | 信息流广告卡、游戏推广卡、顶部广告大卡 | 在数据装配阶段丢弃广告卡片 |
+| 首页 | 卡片自动播放 | 关闭信息流静音自动播放 |
+| 首页/个人中心 | 「免费看VIP」悬浮球、「免」圆标、底栏广告大卡 | 视图创建时就不挂载 |
+| 个人中心 | 推广位、通知渠道、评分弹窗 | 关闭推广下发与「喜欢腾讯视频吗」弹窗 |
+| 播放器 | 播放前贴片、暂停广告 | 走广告请求拦截，不做视图隐藏 |
 
-规则注入情况以模块内「查看规则日志」为准，正常应为全部注入成功。
+规则注入结果可在模块内「查看规则日志」逐条核对。
 
-## 未完成（本预发行版不含，后续版本补）
+## 已知未覆盖
 
-1. 播放页「我认为《X》」内容评分浮层（`kmm.qmtpluginkitkmm.plugin.gradefloat`，Compose 插件）。
-2. 播放将结束时的「更多推荐」面板（`kmm.videodetail.playerplugin.recommendpanel`）。
-3. 详情页「限时VIP片免费看 / 立即免费领取 / 放弃权益」弹窗（文案由服务端下发）。
-4. 首页卡片「自动播放」开关尚未真正生效。
+详见 [docs/ROADMAP.md](docs/ROADMAP.md)。当前主要缺口：
 
-## 使用
+1. 播放页「我认为《X》」评分浮层（`kmm.qmtpluginkitkmm.plugin.gradefloat`）
+2. 播放结束「更多推荐」面板（`kmm.playerapi.recommendpanel`）
+3. 详情页「限时VIP片免费看」浮层（文案由服务端下发，容器为 qadsdk 自绘）
+4. 详情页首帧贴片
+5. 首页顶部长条广告位残留空容器
 
-1. 安装模块 APK，LSPosed 中启用并只勾选「腾讯视频」。
+## 构建
+
+依赖 JDK 17、Android build-tools（`zipalign`、`apksigner`）、apktool 2.11.1。
+
+```bash
+export APKTOOL_JAR=/path/to/apktool_2.11.1.jar
+export ANDROID_BUILD_TOOLS=/path/to/build-tools/34.0.0
+export KEYSTORE=/path/to/signing.jks
+export KS_ALIAS=your_alias
+export KS_PASS=your_password
+
+./scripts/build.sh          # 输出 dist/QQLivePure-<version>.apk
+```
+
+不提供密钥时只产出未签名包 `dist/QQLivePure-<version>-unsigned.apk`。
+
+CI 见 `.github/workflows/build.yml`，每次推送构建未签名产物作为 artifact。
+
+## 安装
+
+1. 安装 APK，在 LSPosed 中启用模块，作用域只勾选「腾讯视频」。
 2. 强制停止腾讯视频后重新打开。
-3. 模块内「查看规则日志」确认规则全部注入成功。
+3. 打开模块界面「查看规则日志」，确认规则全部为 `hook installed`。
 
-## 说明
+## 目录
 
-仅适配上述宿主版本；宿主升级后类名与调用链可能变化，需要重新适配。
+```
+module/            apktool 工程（smali / res / AndroidManifest.xml）
+scripts/           构建与签名脚本
+docs/              规则表、路线图、适配笔记
+.github/workflows  CI
+```
+
+## 许可与来源
+
+规则引擎的工程结构源自 AdClose（GPL-3.0）的反编译重构，腾讯视频相关规则为独立实现，整体以 GPL-3.0 发布，见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)。

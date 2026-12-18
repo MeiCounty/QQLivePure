@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" android:compileSdkVersion="35" android:compileSdkVersionCodename="15" package="io.github.qqlivepure" platformBuildVersionCode="35" platformBuildVersionName="15">
+    <queries>
+        <package android:name="com.tencent.qqlive"/>
+        <package android:name="com.youku.phone"/>
+        <package android:name="com.qiyi.video"/>
+        <package android:name="com.tencent.qqmusic"/>
+        <package android:name="com.sdu.didi.psnger"/>
+        <package android:name="com.taobao.taobao"/>
+        <package android:name="com.taobao.idlefish"/>
+        <package android:name="com.sina.weibo"/>
+        <package android:name="com.heytap.market"/>
+    </queries>
+    <application android:description="@string/description" android:icon="@drawable/ic_launcher" android:label="腾讯视频净化" android:name=".App" android:theme="@style/AppTheme" android:usesCleartextTraffic="false">
+        <activity android:exported="true" android:label="腾讯视频净化" android:name=".CleanUI">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="de.robv.android.xposed.category.MODULE_SETTINGS"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+        </activity>
+        <activity-alias android:exported="true" android:label="腾讯视频净化" android:name=".MainActivityAlias" android:targetActivity=".CleanUI">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <provider android:authorities="io.github.qqlivepure.XposedService" android:exported="true" android:name="io.github.libxposed.service.XposedProvider"/>
+        <provider android:authorities="io.github.qqlivepure.config" android:exported="true" android:grantUriPermissions="true" android:name=".ConfigProvider"/>
+        <receiver android:exported="true" android:name=".ReportReceiver"/>
+    </application>
+</manifest>

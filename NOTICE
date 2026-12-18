@@ -1,0 +1,9 @@
+QQLivePure
+
+本项目的规则引擎结构（Config / MainHook / RuleHost / CompatibilityScanner 等）
+来自 AdClose 项目的反编译重构，AdClose 以 GPL-3.0 发布。
+腾讯视频相关规则（TencentHomeRules、TencentMineRules、TencentAutoPlayRules、
+TencentBottomNavRules、TencentExtraRules、TencentFloatRules）为独立实现。
+
+AdClose: https://github.com/AdClose/AdClose
+许可: GNU General Public License v3.0

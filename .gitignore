@@ -1,0 +1,9 @@
+dist/
+build/
+module/build/
+module/original/
+module/unknown/
+*.idsig
+*.jks
+*.keystore
+.DS_Store
