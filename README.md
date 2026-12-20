@@ -9,6 +9,10 @@
 | 运行环境 | LSPosed（libxposed API），Android 8.0 及以上 |
 | 首次安装默认 | 全部开关关闭，模块什么都不做 |
 
+## 下载
+
+构建产物在 [Releases](https://github.com/MeiCounty/QQLivePure/releases) 里，每个版本附 APK 与变更说明；历史改动见 [CHANGELOG.md](CHANGELOG.md)。
+
 ## 功能
 
 个人中心有两类东西可以单独关闭，勾哪个去哪个，互不影响。
