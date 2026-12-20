@@ -1,33 +1,41 @@
-# 适配笔记
+# 宿主升级后怎么重新适配
 
-## 定位类与方法
+腾讯视频每次改版，Compose 侧的文件类名和字段都可能动。下面是从零确认一遍的流程，不需要反编译源码，只要宿主的 dex。
 
-宿主是 33 个 dex 的大包，直接 baksmali 全量太慢。用 build-tools 里的 `dexdump` 定位：
+## 1. 确认页面还有没有原生 View
 
 ```bash
-dexdump -f classes4.dex | grep -i "Class descriptor.*gradefloat"
-dexdump -d classes24.dex | grep -n "QMTGradePublishFloatViewDriver;'"
-dexdump -d classes24.dex | sed -n '2920107,2920700p' | grep -E "^\s+(name|type)"
+adb shell uiautomator dump /sdcard/u.xml
+adb pull /sdcard/u.xml
 ```
 
-先按字符串粗筛哪个 dex 命中（`grep -l gradefloat classes*.dex`），再只 dump 那个 dex。
+个人中心如果只出现 `DetachableComposeView` / `CustomDrawerLayout`，没有广告卡对应的 View 类，说明仍是 Compose 渲染，走本文的 hook 路线；如果出现了具体的 `QAdUserCenter*View`，说明这版回到了原生实现，可以改回按 View 隐藏。
 
-## 构建与签名
+## 2. 找卡片类
 
-- `apktool b` 产出的包不能直接装，需 `zipalign` 后再 `apksigner sign`
-- 包里带 native lib 时必须保证 `.so` 页对齐（4096）。`zipalign -p 4` 不够时，用 python 在 zip 里按 `fp.tell()` 动态补 padding
-- 必须用 `apksigner.jar` 直签。uber-apk-signer 会回退 dex，导致改过的 dex 打回原样
-- 签完要回验：`unzip -p out.apk classes.dex | sha256sum` 与构建中间产物比对
+把宿主 `classes*.dex` 拆出来后搜类名：
 
-## 安装后不生效
+```bash
+strings classes5.dex | grep -i "usercenter.ad"
+```
 
-1. `adb shell pm compile -f io.github.qqlivepure` 让 ART 重新编译
-2. 强停宿主：`adb shell am force-stop com.tencent.qqlive`
-3. 看 LSPosed 日志里 `event=module_loaded` 与 `event=module_build`，确认版本串是新的
-4. 规则是否装上，看 `/data/data/io.github.qqlivepure/shared_prefs/compat_reports.xml` 的 `rows` 字段，每行格式 `规则名 \t matched \t 次数 \t 说明`
+现在的目标是 `UserCenterAdCardKt`。如果找不到，换成搜 `AdCard`、`Banner` 一类关键词，确认新的文件名后改 `Rows.CARDS`。
 
-## 禁忌
+## 3. 找条目类
 
-- 不 hook `ViewGroup.addView` / `View.setVisibility` / `Dialog.show`：会造成冷启动白屏或整个 install 中断
-- install 日志缺某条 id，说明该方法内部抛异常（多为 smali 寄存器数或 `const-class` 原始类型写错），先修 smali 再加规则
-- 启动期门控只在冷启动窗口内生效，不要延展成常驻（会把首页正常浮层一起干掉）
+```bash
+strings classes*.dex | grep -i "UserCenterMoreFunction"
+```
+
+条目渲染类目前是 `UserCenterMoreFunction2026Kt` 与 `UserCenterMoreFunctionKt`，两者都挂上，避免某一版只走其中一个。
+
+## 4. 确认 `name_id`
+
+打开模块的详细日志，进个人中心，看 `row xxx -` 里打印的 id。如果出现新 id（比如运营位改名），把新的 id 写进 `Rows.hide()` 的映射，并把对应开关写进 `CleanUI` 的 `K05 / L05 / N05`。
+
+## 5. 回归
+
+- 全关：页面应与未装模块完全一致。
+- 单项开：只有该项消失，其余位置不变，下面内容上移，无空白。
+- 全开：只剩账户区与「设置 / 专属客服」。
+- 冷启动：强停后第一次打开就应生效，日志里应能看到 `cfg warmup ok` 或直接 `cfg ... cache`。

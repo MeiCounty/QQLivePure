@@ -1,25 +1,43 @@
-# 规则表
+# 规则与生效点
 
-宿主：腾讯视频 9.05.06.32669。表中「日志名」即模块「查看规则日志」里显示的名字。
+只列当前主线（1.9.x，基于 1.9.4 客户端）实际使用的 hook。每条规则都对应设置页里的一个开关，全部默认关闭。
 
-| 日志名 | 作用点 | 行为 | 状态 |
-| --- | --- | --- | --- |
-| `push_notify` | 通知下发与渠道创建 | 阻断推广通知 | hook installed |
-| `rating_dialog` | 评分弹窗 | 丢弃弹出请求 | hook installed |
-| `rating_dialog_show` | 评分弹窗显示 | 丢弃显示调用 | hook installed |
-| `rating_float_a` / `_b` / `_c` | 评分浮层三处入口 | 丢弃 | hook installed |
-| `home_autoplay_gate` | 首页信息流自动播放 | 关闭静音自动播放 | hook installed |
-| `reward_float_load` / `reward_float_gate` | 「免费看VIP」悬浮球 | 加载与挂载双重拦截 | hook installed |
-| `reward_retain_dialog` | 留存弹窗 | 丢弃 | hook installed |
-| `free_perm` / `free_user` / `free_remain` | 会员权益浮层数据 | 判定为非权益用户 | hook installed |
-| `float_kill` | 通用广告浮层容器 | 创建即回收 | hook installed |
-| `float_kill_kmm` | kmm 插件浮层 | 同上 | hook installed |
-| `float_kill_iwan` | iwan 浮层 | 同上 | hook installed |
-| `retain_k_a` ~ `_f` | 留存卡片（6 处构造） | 丢弃 | hook installed |
-| `retain_vm_b` / `_d` / `_z` / `_r` | 留存视图模型 | 丢弃 | hook installed |
+## 个人中心顶部广告卡
 
-## 约定
+| 项 | 内容 |
+| --- | --- |
+| 目标类 | `com.tencent.qqlive.kmm.usercenter.ad.UserCenterAdCardKt`<br>`com.tencent.qqlive.kmm.usercenter.ad.PadUserCenterAdCardKt` |
+| 命中方法 | 返回 `void` 且参数列表含 `androidx.compose.runtime.Composer` 的方法 |
+| 动作 | 开关为真时不执行原方法，直接返回 |
+| 日志 | `card skipped` |
 
-- 不 hook `ViewGroup.addView`、`View.setVisibility`、`Dialog.show` 这类框架方法。历史验证中它们会造成冷启动白屏或 hook 安装中断。
-- 每个规则独立 try/catch，单条失败不影响其它规则。
-- 启动期门控窗口 12s，仅作用于启动阶段，不延续到首页交互。
+卡片由服务端下发，文案每次不同，因此按「卡片组合入口」拦，而不是匹配文字或 View 类名。
+
+## 个人中心条目
+
+| 项 | 内容 |
+| --- | --- |
+| 目标类 | `com.tencent.qqlive.kmm.usercenter.ui.UserCenterMoreFunction2026Kt`<br>`com.tencent.qqlive.kmm.usercenter.ui.UserCenterMoreFunctionKt` |
+| 命中方法 | 首参为 `com.tencent.qqlive.protocol.pb.kmm.UserCenterMoreFunctionItem`、返回 `void` 的方法 |
+| 判据 | 读条目对象的 `name_id`，映射到开关 |
+| 动作 | 开关为真时跳过该行，否则正常 `proceed` |
+| 日志 | `row <name_id> X`（隐藏）/ `row <name_id> -`（保留） |
+
+`name_id` 与开关的对应关系写在 `Rows.hide()` 里：`task_center`、`game`、`goods`、`operation_position`、`resource_icon`、`more_service`、`aibot`、`dress`。
+
+跳过的组合调用本身，不是渲染后的节点，所以不会留空行。
+
+## 配置通道
+
+| 项 | 内容 |
+| --- | --- |
+| 模块侧 | `CfgSrv` 在 `127.0.0.1:47123` 提供只读文本，内容为 `key=value` 行 |
+| 宿主侧 | `Rows.warmup()` 在首次渲染前取一次，失败则读缓存 |
+| 缓存 | `/data/data/com.tencent.qqlive/files/qlp_cache.txt` |
+| 覆盖文件 | `/data/data/com.tencent.qqlive/files/qlp_cfg.conf`（可选，root 手动放） |
+
+优先级：`qlp_cfg.conf` → 缓存 → 回环实时取。取配置在子线程执行，主线程最多等约 0.9 秒。
+
+## 日志
+
+`logcat -s QQLivePure` 看 hook 结果，`logcat -s QQLiveClean` 看模块侧通道状态。设置页底部「查看规则日志」也能直接看。
