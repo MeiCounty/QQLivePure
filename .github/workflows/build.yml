@@ -18,6 +18,17 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Check source layout
+        run: |
+          missing=0
+          for d in src/main/java/io/github/qqlivepure src/stub/io/github/qqlivepure; do
+            if [ ! -d "$d" ]; then
+              echo "::error::缺少目录 $d，hook 源码与编译期占位需要同时存在才能编译"
+              missing=1
+            fi
+          done
+          exit $missing
+
       - name: Compile hook sources
         run: |
           mkdir -p build/classes
